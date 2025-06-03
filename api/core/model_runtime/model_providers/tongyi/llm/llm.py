@@ -51,7 +51,9 @@ from core.model_runtime.errors.invoke import (
 )
 from core.model_runtime.errors.validate import CredentialsValidateFailedError
 from core.model_runtime.model_providers.__base.large_language_model import LargeLanguageModel
+import logging
 
+logger = logging.getLogger(__name__)
 
 class TongyiLargeLanguageModel(LargeLanguageModel):
     tokenizers = {}
@@ -203,6 +205,10 @@ class TongyiLargeLanguageModel(LargeLanguageModel):
             # nothing different between chat model and completion model in tongyi
             params["messages"] = self._convert_prompt_messages_to_tongyi_messages(prompt_messages)
             response = Generation.call(**params, result_format="message", stream=stream, headers=headers)
+            try:
+                logger.info("request id :" + response.request_id)
+            except Exception as e:
+                logger.error(f"Failed to get request id: {e}")
 
         if stream:
             return self._handle_generate_stream_response(model, credentials, response, prompt_messages)
@@ -263,7 +269,14 @@ class TongyiLargeLanguageModel(LargeLanguageModel):
         """
         full_text = ""
         tool_calls = []
+        first_response = False
         for index, response in enumerate(responses):
+            try:
+                if not first_response:
+                    logger.info("request id :" + response.request_id)
+                    first_response = True
+            except Exception as e:
+                logger.error(f"Failed to get request id: {e}")
             if response.status_code not in {200, HTTPStatus.OK}:
                 raise ServiceUnavailableError(
                     f"Failed to invoke model {model}, status code: {response.status_code}, message: {response.message}"
