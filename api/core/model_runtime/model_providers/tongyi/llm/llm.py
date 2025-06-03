@@ -209,9 +209,22 @@ class TongyiLargeLanguageModel(LargeLanguageModel):
                 logger.info("request id :" + response.request_id)
             except Exception as e:
                 logger.error(f"Failed to get request id: {e}")
-
+        first_response = False
         if stream:
+            if not first_response:
+                try:
+                    # Log the request ID for the first response
+                    logger.info("request id :" + response.request_id)
+                except Exception as e:
+                    logger.error(f"Failed to get request id: {e}")
+                first_response = True
             return self._handle_generate_stream_response(model, credentials, response, prompt_messages)
+        else:
+            try:
+                # Log the request ID for the first response
+                logger.info("request id :" + response.request_id)   
+            except Exception as e:
+                logger.error(f"Failed to get request id: {e}")
 
         return self._handle_generate_response(model, credentials, response, prompt_messages)
 
@@ -269,14 +282,7 @@ class TongyiLargeLanguageModel(LargeLanguageModel):
         """
         full_text = ""
         tool_calls = []
-        first_response = False
         for index, response in enumerate(responses):
-            try:
-                if not first_response:
-                    logger.info("request id :" + response.request_id)
-                    first_response = True
-            except Exception as e:
-                logger.error(f"Failed to get request id: {e}")
             if response.status_code not in {200, HTTPStatus.OK}:
                 raise ServiceUnavailableError(
                     f"Failed to invoke model {model}, status code: {response.status_code}, message: {response.message}"
