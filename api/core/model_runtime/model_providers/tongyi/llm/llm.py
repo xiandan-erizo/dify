@@ -205,26 +205,8 @@ class TongyiLargeLanguageModel(LargeLanguageModel):
             # nothing different between chat model and completion model in tongyi
             params["messages"] = self._convert_prompt_messages_to_tongyi_messages(prompt_messages)
             response = Generation.call(**params, result_format="message", stream=stream, headers=headers)
-            try:
-                logger.info("request id :" + response.request_id)
-            except Exception as e:
-                logger.error(f"Failed to get request id: {e}")
-        first_response = False
         if stream:
-            if not first_response:
-                try:
-                    # Log the request ID for the first response
-                    logger.info("request id :" + response.request_id)
-                except Exception as e:
-                    logger.error(f"Failed to get request id: {e}")
-                first_response = True
             return self._handle_generate_stream_response(model, credentials, response, prompt_messages)
-        else:
-            try:
-                # Log the request ID for the first response
-                logger.info("request id :" + response.request_id)   
-            except Exception as e:
-                logger.error(f"Failed to get request id: {e}")
 
         return self._handle_generate_response(model, credentials, response, prompt_messages)
 
@@ -250,6 +232,11 @@ class TongyiLargeLanguageModel(LargeLanguageModel):
         assistant_prompt_message = AssistantPromptMessage(
             content=resp_content,
         )
+        
+        try:
+            logger.info("request id: " + str(response.get("request_id")))
+        except Exception as e:
+            logger.error(f"Failed to get request id: {e}")
 
         # transform usage
         usage = self._calc_response_usage(model, credentials, response.usage.input_tokens, response.usage.output_tokens)
@@ -282,7 +269,14 @@ class TongyiLargeLanguageModel(LargeLanguageModel):
         """
         full_text = ""
         tool_calls = []
+        frist_response = False
         for index, response in enumerate(responses):
+            if not frist_response:
+                frist_response = True
+                try:
+                    logger.info("request id: " + str(response.get("request_id")))
+                except Exception as e:
+                    logger.error(f"Failed to get request id: {e}")
             if response.status_code not in {200, HTTPStatus.OK}:
                 raise ServiceUnavailableError(
                     f"Failed to invoke model {model}, status code: {response.status_code}, message: {response.message}"
