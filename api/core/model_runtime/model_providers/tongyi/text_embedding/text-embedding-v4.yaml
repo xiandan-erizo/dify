@@ -1,0 +1,7 @@
+# for more details, please refer to https://bailian.console.aliyun.com/cn-beijing?tab=model#/model-market/detail/text-embedding-v4?serviceSite=asia-pacific-china
+model: text-embedding-v4
+model_type: text-embedding
+model_properties:
+  context_size: 8192
+  max_chunks: 25
+

@@ -1,0 +1,6 @@
+# for more details, please refer to https://bailian.console.aliyun.com/cn-beijing?tab=model#/model-market/detail/qwen3-vl-rerank?serviceSite=asia-pacific-china
+model: qwen3-vl-rerank
+model_type: rerank
+model_properties:
+  context_size: 4000
+

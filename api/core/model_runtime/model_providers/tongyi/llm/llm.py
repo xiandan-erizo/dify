@@ -110,6 +110,8 @@ class TongyiLargeLanguageModel(LargeLanguageModel):
             model = model.replace("-chat", "")
         if model == "farui-plus":
             model = "qwen-farui-plus"
+        if model.startswith("qwen3.6-"):
+            model = "qwen-plus"
 
         if model in self.tokenizers:
             tokenizer = self.tokenizers[model]
