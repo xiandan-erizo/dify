@@ -61,10 +61,11 @@ const Flowchart = React.forwardRef((props: {
     if (typeof window !== 'undefined') {
       mermaid.initialize({
         startOnLoad: true,
+        securityLevel: 'strict',
         theme: 'neutral',
         look,
         flowchart: {
-          htmlLabels: true,
+          htmlLabels: false,
           useMaxWidth: true,
         },
       })

@@ -135,8 +135,11 @@ class FileService:
         return upload_file
 
     @staticmethod
-    def get_file_preview(file_id: str):
-        upload_file = db.session.query(UploadFile).filter(UploadFile.id == file_id).first()
+    def get_file_preview(file_id: str, tenant_id: str | None = None):
+        query = db.session.query(UploadFile).filter(UploadFile.id == file_id)
+        if tenant_id is not None:
+            query = query.filter(UploadFile.tenant_id == tenant_id)
+        upload_file = query.first()
 
         if not upload_file:
             raise NotFound("File not found")

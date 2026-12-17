@@ -8,9 +8,11 @@ from flask_restful import Resource, marshal_with, reqparse  # type: ignore
 import services
 from controllers.common import helpers
 from controllers.common.errors import RemoteFileUploadError
+from controllers.console.wraps import account_initialization_required, setup_required
 from core.file import helpers as file_helpers
 from core.helper import ssrf_proxy
 from fields.file_fields import file_fields_with_signed_url, remote_file_info_fields
+from libs.login import login_required
 from models.account import Account
 from services.file_service import FileService
 
@@ -20,10 +22,20 @@ from .error import (
 )
 
 
+def _validate_http_url(url: str) -> None:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise RemoteFileUploadError("Invalid URL: only http and https URLs are allowed.")
+
+
 class RemoteFileInfoApi(Resource):
+    @setup_required
+    @login_required
+    @account_initialization_required
     @marshal_with(remote_file_info_fields)
     def get(self, url):
         decoded_url = urllib.parse.unquote(url)
+        _validate_http_url(decoded_url)
         resp = ssrf_proxy.head(decoded_url)
         if resp.status_code != httpx.codes.OK:
             # failed back to get method
@@ -36,6 +48,9 @@ class RemoteFileInfoApi(Resource):
 
 
 class RemoteFileUploadApi(Resource):
+    @setup_required
+    @login_required
+    @account_initialization_required
     @marshal_with(file_fields_with_signed_url)
     def post(self):
         parser = reqparse.RequestParser()
@@ -43,13 +58,14 @@ class RemoteFileUploadApi(Resource):
         args = parser.parse_args()
 
         url = args["url"]
+        _validate_http_url(url)
 
         try:
             resp = ssrf_proxy.head(url=url)
             if resp.status_code != httpx.codes.OK:
                 resp = ssrf_proxy.get(url=url, timeout=3, follow_redirects=True)
             if resp.status_code != httpx.codes.OK:
-                raise RemoteFileUploadError(f"Failed to fetch file from {url}: {resp.text}")
+                raise RemoteFileUploadError(f"Failed to fetch file from {url}: HTTP {resp.status_code}")
         except httpx.RequestError as e:
             raise RemoteFileUploadError(f"Failed to fetch file from {url}: {str(e)}")
 

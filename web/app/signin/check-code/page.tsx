@@ -64,6 +64,9 @@ export default function CheckCode() {
     catch (error) { console.error(error) }
   }
 
+  const tipsTemplate = t('login.checkCode.tips', { email: '__EMAIL__' }) as string
+  const [tipsBefore, tipsAfter = ''] = tipsTemplate.split('<strong>__EMAIL__</strong>')
+
   return <div className='flex flex-col gap-3'>
     <div className='bg-background-default-dodge border border-components-panel-border-subtle shadow-lg inline-flex w-14 h-14 justify-center items-center rounded-2xl'>
       <RiMailSendFill className='w-6 h-6 text-2xl text-text-accent-light-mode-only' />
@@ -71,7 +74,11 @@ export default function CheckCode() {
     <div className='pt-2 pb-4'>
       <h2 className='title-4xl-semi-bold text-text-primary'>{t('login.checkCode.checkYourEmail')}</h2>
       <p className='body-md-regular mt-2 text-text-secondary'>
-        <span dangerouslySetInnerHTML={{ __html: t('login.checkCode.tips', { email }) as string }}></span>
+        <span>
+          {tipsBefore}
+          <strong>{email}</strong>
+          {tipsAfter}
+        </span>
         <br />
         {t('login.checkCode.validTime')}
       </p>

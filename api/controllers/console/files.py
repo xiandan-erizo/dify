@@ -90,7 +90,7 @@ class FilePreviewApi(Resource):
     @account_initialization_required
     def get(self, file_id):
         file_id = str(file_id)
-        text = FileService.get_file_preview(file_id)
+        text = FileService.get_file_preview(file_id, tenant_id=current_user.current_tenant_id)
         return {"content": text}
 
 

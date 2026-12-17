@@ -112,19 +112,30 @@ class MyScaleVector(BaseVector):
         ).result_rows
         return [row[0] for row in rows]
 
+    @staticmethod
+    def _escape_sql_string(value: str) -> str:
+        return value.replace("\x00", "").replace("\\", "\\\\").replace("'", "\\'")
+
     def delete_by_metadata_field(self, key: str, value: str) -> None:
+        if not key.replace("_", "").isalnum():
+            raise ValueError("Invalid metadata field key")
+        escaped_value = self._escape_sql_string(str(value))
         self._client.command(
-            f"DELETE FROM {self._config.database}.{self._collection_name} WHERE metadata.{key}='{value}'"
+            f"DELETE FROM {self._config.database}.{self._collection_name} WHERE metadata.{key}='{escaped_value}'"
         )
 
     def search_by_vector(self, query_vector: list[float], **kwargs: Any) -> list[Document]:
-        return self._search(f"distance(vector, {str(query_vector)})", self._vec_order, **kwargs)
+        safe_vector = [float(v) for v in query_vector]
+        return self._search(f"distance(vector, {str(safe_vector)})", self._vec_order, **kwargs)
 
     def search_by_full_text(self, query: str, **kwargs: Any) -> list[Document]:
-        return self._search(f"TextSearch('enable_nlq=false')(text, '{query}')", SortOrder.DESC, **kwargs)
+        escaped_query = self._escape_sql_string(query)
+        return self._search(f"TextSearch('enable_nlq=false')(text, '{escaped_query}')", SortOrder.DESC, **kwargs)
 
     def _search(self, dist: str, order: SortOrder, **kwargs: Any) -> list[Document]:
         top_k = kwargs.get("top_k", 4)
+        if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k <= 0:
+            raise ValueError("top_k must be a positive integer")
         score_threshold = float(kwargs.get("score_threshold") or 0.0)
         where_str = (
             f"WHERE dist < {1 - score_threshold}"
